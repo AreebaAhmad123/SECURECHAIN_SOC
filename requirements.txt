@@ -1,0 +1,2 @@
+# No external runtime packages required. If you want to use production crypto,
+# add 'cryptography' or 'ecdsa' here.

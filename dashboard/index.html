@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Advanced SOC Dashboard — Matte Black</title>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root{
+  --bg:#000;
+  --panel:#0f0f0f;
+  --muted:#9a9a9a;
+  --accent:#e6e6e6;
+  --glass: rgba(255,255,255,0.03);
+  --card-border: #222;
+  --accent-2: #1f1f1f;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--accent);font-family:Inter,Segoe UI,system-ui,Arial;}
+header{
+  height:84px;display:flex;align-items:center;justify-content:space-between;padding:12px 24px;border-bottom:1px solid #0b0b0b;background:linear-gradient(180deg,#050505,#0a0a0a);
+}
+.brand {display:flex;align-items:center;gap:12px}
+.brand img{height:48px;width:48px;border-radius:8px;object-fit:cover;border:1px solid #111}
+.brand h1{font-size:18px;margin:0;color:#fff;letter-spacing:0.6px}
+.header-meta{color:var(--muted);font-size:13px}
+
+#app{display:grid;grid-template-columns:320px 1fr 460px;gap:18px;padding:18px;height:calc(100vh - 84px);box-sizing:border-box}
+.panel{background:linear-gradient(180deg,var(--panel),#0d0d0d);border-radius:12px;padding:14px;border:1px solid var(--card-border);box-shadow:0 6px 30px rgba(0,0,0,0.6);overflow:auto}
+.panel h2{margin:0 0 12px 0;font-size:15px;color:#fff}
+
+/* left */
+#devices .device{padding:10px;border-radius:8px;background:linear-gradient(180deg,#090909,#0c0c0c);margin-bottom:10px;border:1px solid #1a1a1a;display:flex;justify-content:space-between;align-items:center}
+.btn{display:inline-block;background:#111;padding:8px 12px;border-radius:8px;border:1px solid #2a2a2a;color:#fff;cursor:pointer}
+.btn.secondary{background:transparent;border:1px solid #333;color:var(--muted)}
+.kv{font-size:13px;color:var(--muted)}
+.small{font-size:13px;color:var(--muted)}
+
+/* center feed */
+#alertsFeed .alert{padding:12px;border-radius:10px;background:linear-gradient(180deg,#0b0b0b,#0d0d0d);margin-bottom:12px;border-left:6px solid #222;display:flex;justify-content:space-between;gap:12px}
+.alert-left{flex:1}
+.alert-right{min-width:170px;text-align:right}
+.alert .type{font-weight:700;color:#fff;font-size:14px}
+.alert .meta{color:var(--muted);font-size:12px;margin-top:6px}
+.alert.suspicious{border-left-color:#d9534f;box-shadow:0 3px 8px rgba(217,83,79,0.06)}
+
+/* right chain boxes */
+.chainSummary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.chainBox{padding:12px;border-radius:10px;background:var(--glass);border:1px solid #1d1d1d}
+
+/* charts */
+.chartCard{padding:12px;border-radius:10px;background:linear-gradient(180deg,#0b0b0b,#0d0d0d);border:1px solid #191919;margin-bottom:12px}
+#timeline {height:160px;border-radius:8px;padding:10px;background:#080808;border:1px solid #1b1b1b;overflow:auto}
+
+/* anchor table */
+.table {width:100%;border-collapse:collapse;font-size:13px}
+.table th,.table td{padding:8px;border-bottom:1px dashed #151515;color:var(--muted);text-align:left}
+
+/* responsive */
+@media (max-width:1100px){#app{grid-template-columns:1fr;grid-auto-rows:min-content;padding:12px}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <!-- logo from uploaded image path -->
+    <img src="/mnt/data/39b45211-1b07-4599-968c-6221de8b1596.png" alt="logo">
+    <div>
+      <h1>Advanced SOC — Tamper-Proof Alert Platform</h1>
+      <div class="small">Realtime · Multi-Chain Integrity · Forensic Trails</div>
+    </div>
+  </div>
+
+  <div class="header-meta">
+    <button class="btn" id="btnRefresh">Refresh</button>
+    <button class="btn secondary" id="btnLogin">Admin Login</button>
+  </div>
+</header>
+
+<div id="app">
+
+  <!-- LEFT -->
+  <div class="panel" id="leftPanel">
+    <h2>Devices & Health</h2>
+    <div id="devices" class="small">Loading devices...</div>
+
+    <h2 style="margin-top:14px">Quick Analytics</h2>
+    <div class="chartCard">
+      <canvas id="eventsChart" height="120"></canvas>
+    </div>
+
+    <h2 style="margin-top:12px">Incident Response</h2>
+    <div class="chainBox">
+      <div class="small">Selected Alert:</div>
+      <div id="selectedAlert" class="small muted">None</div>
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button class="btn" id="btnAck">Acknowledge</button>
+        <button class="btn secondary" id="btnEscalate">Escalate</button>
+        <button class="btn secondary" id="btnExport">Export Snapshot</button>
+      </div>
+    </div>
+
+    <h2 style="margin-top:12px">System Health</h2>
+    <div class="chainBox">
+      <div id="healthStatus">OK</div>
+      <div class="small muted" style="margin-top:8px">Last check: <span id="lastHealth">-</span></div>
+    </div>
+  </div>
+
+  <!-- CENTER -->
+  <div class="panel" id="centerPanel">
+    <h2>Live Alert Stream</h2>
+    <div id="alertsFeed" class="small"></div>
+
+    <h2 style="margin-top:12px">Alert Timeline</h2>
+    <div id="timeline" class="small muted"></div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="panel" id="rightPanel">
+    <h2>Chains Overview</h2>
+
+    <div class="chainSummary">
+      <div class="chainBox" id="edgeChainBox">EdgeChain: loading...</div>
+      <div class="chainBox" id="auditChainBox">AuditChain: loading...</div>
+    </div>
+
+    <div class="chainBox" id="archiveChainBox">ArchiveChain: loading...</div>
+
+    <h2 style="margin-top:12px">Anchors (recent)</h2>
+    <div class="chainBox" id="anchorViewer">
+      <table class="table" id="anchorTable"><thead><tr><th>Time</th><th>Type</th><th>edge#</th><th>anchor#</th></tr></thead><tbody></tbody></table>
+    </div>
+
+    <h2 style="margin-top:12px">On-Chain Activity (simulated)</h2>
+    <div class="chainBox">
+      <div id="onchainSummary" class="small muted">Loading...</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* --- SSE real-time --- */
+let es;
+function startSSE(){
+  if(es) es.close();
+  es = new EventSource('/stream');
+  es.onmessage = e => {
+    try {
+      const msg = JSON.parse(e.data);
+      if(msg.type === 'new_alert'){ handleNewAlert(msg.alert); }
+    } catch(err){ console.error('SSE parse', err, e.data) }
+  };
+  es.onerror = err => { console.warn('SSE error', err); }
+}
+
+/* --- app state --- */
+let alerts = [];
+let anchors = [];
+
+/* --- handle incoming alert --- */
+function handleNewAlert(a){
+  a.suspicion_score = computeSuspicion(a);
+  alerts.unshift(a);
+  if(alerts.length>200) alerts.pop();
+  renderAlerts();
+  addAnchorRow(a);
+  updateCharts();
+}
+
+/* --- Heuristic suspicious score (demo) --- */
+function computeSuspicion(a){
+  // Simple heuristics: smoke + high level => suspicious; repeated events => higher score
+  let s = 0;
+  if(a.event_type && a.event_type.toLowerCase().includes('smoke')) s += 60;
+  if(a.event_type && a.event_type.toLowerCase().includes('intrusion')) s += 40;
+  // if same device produced many alerts recently
+  const count = alerts.filter(x=>x.device_id===a.device_id).length;
+  s += Math.min(30, count*5);
+  return Math.min(100, s);
+}
+
+/* --- render feed --- */
+function renderAlerts(){
+  const feed = document.getElementById('alertsFeed');
+  feed.innerHTML = '';
+  alerts.slice(0,50).forEach(a=>{
+    const node = document.createElement('div');
+    node.className = 'alert';
+    if(a.suspicion_score>70) node.classList.add('suspicious');
+    node.innerHTML = `
+      <div class="alert-left">
+        <div class="type">${a.event_type.toUpperCase()}</div>
+        <div class="meta">${a.device_id} • ${new Date(a.timestamp*1000).toLocaleString()}</div>
+      </div>
+      <div class="alert-right">
+        <div class="small muted">Score: ${a.suspicion_score}</div>
+        <div class="small muted">${a.hash.slice(0,12)}...</div>
+      </div>
+    `;
+    node.onclick = ()=>{ selectAlert(a); };
+    feed.appendChild(node);
+  });
+}
+
+/* --- anchor viewer --- */
+function addAnchorRow(a){
+  anchors.unshift(a);
+  if(anchors.length>50) anchors.pop();
+  const tbody = document.querySelector('#anchorTable tbody');
+  tbody.innerHTML = '';
+  anchors.slice(0,30).forEach(x=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${new Date(x.timestamp*1000).toLocaleTimeString()}</td><td>${x.event_type}</td><td>${x.edge_index}</td><td>${x.anchor_index}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+/* --- charts (Chart.js) --- */
+let eventsChart;
+function setupCharts(){
+  const ctx = document.getElementById('eventsChart').getContext('2d');
+  eventsChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {labels: ['motion','smoke','intrusion','other'], datasets:[{data:[1,1,1,1],backgroundColor:['#3a3','#f39','#d33','#888']}]},
+    options: {plugins:{legend:{labels:{color:'#cfcfcf'}}}}
+  });
+}
+function updateCharts(){
+  const counts = {};
+  alerts.forEach(a=> counts[a.event_type] = (counts[a.event_type]||0)+1 );
+  const types = ['motion','smoke','intrusion','other'];
+  const data = types.map(t=>counts[t]||0);
+  eventsChart.data.datasets[0].data = data;
+  eventsChart.update();
+}
+
+/* --- timeline --- */
+function addToTimeline(a){
+  const t = document.getElementById('timeline');
+  const div = document.createElement('div');
+  div.style.padding='6px';div.style.borderBottom='1px solid #111';
+  div.innerHTML = `<b>${a.event_type}</b> • ${new Date(a.timestamp*1000).toLocaleString()} <div class="small muted">edge:${a.edge_index} anchor:${a.anchor_index}</div>`;
+  t.prepend(div);
+}
+
+/* --- selection / incident actions --- */
+function selectAlert(a){
+  document.getElementById('selectedAlert').innerText = `${a.event_type} • ${a.device_id} • score:${a.suspicion_score}`;
+  // store selection in window
+  window._selectedAlert = a;
+}
+document.getElementById('btnAck').addEventListener('click', ()=>{
+  const s = window._selectedAlert; if(!s) return alert('Select an alert first');
+  alert('Acknowledged: ' + s.hash);
+});
+document.getElementById('btnEscalate').addEventListener('click', ()=>{
+  const s = window._selectedAlert; if(!s) return alert('Select an alert first');
+  alert('Escalated: ' + s.hash);
+});
+document.getElementById('btnExport').addEventListener('click', async ()=>{
+  const res = await fetch('/chain-data/edge');
+  const j = await res.json();
+  const blob = new Blob([JSON.stringify(j,null,2)],{type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='edgechain_snapshot.json'; a.click(); URL.revokeObjectURL(url);
+});
+
+/* --- fetch chains & devices --- */
+async function refresh(){
+  try{
+    const r = await fetch('/chains'); const c = await r.json();
+    document.getElementById('edgeChainBox').innerText = `${c.edge.name}\nlen:${c.edge.length} last:${c.edge.last_index}`;
+    document.getElementById('auditChainBox').innerText = `${c.audit.name}\nlen:${c.audit.length} last:${c.audit.last_index}`;
+    document.getElementById('archiveChainBox').innerText = `${c.archive.name}\nlen:${c.archive.length} last:${c.archive.last_index}`;
+    document.getElementById('onchainSummary').innerText = `Edge:${c.edge.length} / Audit:${c.audit.length} / Archive:${c.archive.length}`;
+    document.getElementById('lastHealth').innerText = new Date().toLocaleTimeString();
+  }catch(e){console.error(e)}
+  try{
+    const r2 = await fetch('/alerts'); const a = await r2.json();
+    // show devices
+    const ids = [...new Set(a.alerts.map(x=>x.device_id))];
+    const devBox = document.getElementById('devices'); devBox.innerHTML = '';
+    if(ids.length===0) devBox.innerHTML = '<div class="small muted">No device events yet</div>';
+    ids.forEach(id=>{
+      const node = document.createElement('div'); node.className='device';
+      node.innerHTML = `<div><b>${id}</b><div class="small muted">online</div></div><div><button class="btn secondary" onclick="registerDevice('${id}')">Re-onboard</button></div>`;
+      devBox.appendChild(node);
+    });
+  }catch(e){console.error(e)}
+}
+
+/* --- small helpers --- */
+function generateTest(){ fetch('/generate-test-alert',{method:'GET'}); }
+async function registerDevice(id){ await fetch('/register-device',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({device_id:id})}); refresh(); }
+
+/* --- login modal --- */
+document.getElementById('btnLogin').addEventListener('click', ()=>{ document.getElementById('loginModal').style.display='flex'; });
+document.getElementById('btnRefresh').addEventListener('click', ()=>{ refresh(); });
+
+/* --- init --- */
+setupCharts(); startSSE(); refresh();
+</script>
+
+<!-- admin modal (small hidden block reused from previous UI) -->
+<div id="loginModal" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,0.6);align-items:center;justify-content:center">
+  <div style="width:360px;padding:16px;background:#070707;border-radius:10px;border:1px solid #222;margin:auto">
+    <h3 style="margin:0 0 6px 0">Admin Login</h3>
+    <input id="adminPass" type="password" placeholder="Admin password (demo)" style="width:100%;padding:10px;margin:6px 0;border-radius:8px;border:1px solid #222;background:#0b0b0b;color:#fff"/>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn" onclick="doLogin()">Sign in</button>
+      <button class="btn secondary" onclick="document.getElementById('loginModal').style.display='none'">Cancel</button>
+    </div>
+    <div id="loginMsg" class="small muted" style="margin-top:8px"></div>
+  </div>
+</div>
+
+<script>
+async function doLogin(){
+  const pass = document.getElementById('adminPass').value;
+  const res = await fetch('/auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:pass})});
+  if(res.status===200){ document.getElementById('loginMsg').innerText='Authenticated (demo)'; setTimeout(()=>document.getElementById('loginModal').style.display='none',800) }
+  else { document.getElementById('loginMsg').innerText='Auth failed'; }
+}
+</script>
+
+</body>
+</html>

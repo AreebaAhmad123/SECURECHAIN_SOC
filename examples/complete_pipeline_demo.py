@@ -44,6 +44,14 @@ def run_complete_pipeline():
         b2 = edge.append_alert(a2s)
         res2 = anchorer.anchor(edge, b2)
         print("Anchored alert 2:", res2["anchor_block"]["index"])
+    print("\n" + "="*60)
+    print("        COMPLETE PIPELINE SUCCESSFUL!")
+    print("        2 Devices Onboarded")
+    print("        2 HMAC-Signed Alerts")
+    print("        Multi-Party Validation: PASSED")
+    print("        Cross-Chain Anchoring: DONE")
+    print("        Tamper-Proof Forensic Trail Created!")
+    print("="*60)
 
 if __name__ == "__main__":
     run_complete_pipeline()

@@ -47,6 +47,15 @@ def run_demo():
     res = anchorer.anchor(edge, block)
     print("Anchored to AuditChain and stored proof in ArchiveChain.")
     print("Anchor block index:", res["anchor_block"]["index"])
+    print("\n" + "="*60)
+    print("        COMPLETE PIPELINE SUCCESSFUL!")
+    print("        Device Onboarded ✓")
+    print("        Alert Signed with HMAC ✓")
+    print("        Signature Verified ✓")
+    print("        Stored in EdgeChain ✓")
+    print("        Cross-Chain Anchored ✓")
+    print("        Tamper-Proof Trail Created ✓")
+print("="*60)
 
 if __name__ == "__main__":
     run_demo()

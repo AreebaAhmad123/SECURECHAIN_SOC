@@ -1,44 +1,50 @@
-"""Demo of multi-validator acceptance simulation."""
-import sys, os
+import sys, os, time
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_DIR)
+
 from src.core.device_identity import DeviceRegistry
 from src.core.signature import sign_alert_hmac
 from src.chains.edge_chain import EdgeChain
 from src.validation.multi_party_validation import validate_alert_by_nodes
 
-import time
-
-def run_multi_validator_demo():
+def demo():
     registry = DeviceRegistry()
-    device = registry.onboard_device("device-002", {"location": "Warehouse-7"})
+    device = registry.onboard_device("cam-gate-01")
+
     alert = {
         "device_id": device["device_id"],
         "timestamp": time.time(),
-        "event_type": "intrusion",
-        "event_data": {"zone": "door-2"},
-        "nonce": "n2"
+        "event_type": "intruder",
+        "event_data": {"zone": "main-gate"},
+        "nonce": "final-test"
     }
-    sig = sign_alert_hmac(device["secret"], alert)
-    alert_signed = {**alert, "signature": sig}
 
-    # Setup a simulated node secrets mapping (for demo nodes)
-    node_secrets = {
-        "node-A": "node-secret-1",
-        "node-B": "node-secret-2",
-        "node-C": "node-secret-3",
+    # Sign (signature field abhi nahi hai)
+    signature = sign_alert_hmac(device["secret"], alert)
+    # signature = "fake_signature_1234567890_tampered_attack"  # galat signature
+    alert_signed = {**alert, "signature": signature}
+
+    # Validators ko real secret de do
+    validators = {
+        "Node-A": device["secret"],
+        "Node-B": device["secret"],
+        "Node-C": device["secret"]
+        
     }
-    # Validation (in this demo all nodes accept)
-    result = validate_alert_by_nodes(alert_signed, node_secrets)
-    print("Validation result:", result)
 
-    # If accepted -> append to edge chain
+    result = validate_alert_by_nodes(alert_signed, validators)
+    print("Validation Result:", result)
+
     if result["accepted"]:
-        edge = EdgeChain(region_id="R2")
+        edge = EdgeChain("Demo")
         block = edge.append_alert(alert_signed)
-        print("Alert stored at EdgeChain index:", block.index)
+        print(f"\nSUCCESS! Alert accepted by {result['true_count']}/3 validators")
+        print(f"Stored in blockchain at block #{block.index}")
     else:
-        print("Alert rejected by validators.")
+        print("\nREJECTED!")
 
 if __name__ == "__main__":
-    run_multi_validator_demo()
+    print("SECURECHAIN MULTI-VALIDATOR DEMO - FINAL")
+    print("="*55)
+    demo()
+    print("="*55)

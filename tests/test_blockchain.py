@@ -13,6 +13,12 @@ class TestBlockchain(unittest.TestCase):
         # tamper a block
         chain.chain[1].data = {"data": "tampered"}
         self.assertFalse(chain.is_valid_chain())
+    def test_genesis_block(self):
+        chain = SimpleBlockchain()
+        genesis = chain.chain[0]
+        self.assertEqual(genesis.index, 0)
+        self.assertEqual(genesis.previous_hash, "0")
+        self.assertIn("genesis", genesis.data)
 
 if __name__ == "__main__":
     unittest.main()

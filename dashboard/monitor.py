@@ -1,39 +1,79 @@
-"""Simple CLI monitor to print the latest events and verification status."""
-import sys, os
+"""Live Blockchain Monitor — dashboard ke saath sync (REAL DATA)"""
+import sys
+import os
+import time
+import json
+import requests
+
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_DIR)
 
-from src.chains.edge_chain import EdgeChain
-from src.chains.audit_chain import AuditChain
-from src.chains.archive_chain import ArchiveChain
-from src.chains.cross_chain_anchor import CrossChainAnchor
+# Dashboard ke saath communicate karne ke liye
+BASE_URL = "http://127.0.0.1:5000"
 
-import time
-import json
+# Token auto fetch (dev mode mein devpass se)
+def get_token():
+    try:
+        r = requests.post(f"{BASE_URL}/auth", json={"password": "devpass"})
+        if r.ok:
+            return r.json().get("token")
+    except:
+        pass
+    return None
 
-def print_chain_summary(chain):
-    print(f"--- {chain.chain_name} ---")
-    last = chain.get_last_block()
-    print("Length:", len(chain.chain), "Last index:", last.index, "Hash:", last.hash)
+token = get_token()
+headers = {"Authorization": f"Bearer {token}"} if token else {}
 
-def demo_monitor():
-    # set up small pipeline and show a summary
-    edge = EdgeChain("MonitorRegion")
-    audit = AuditChain()
-    archive = ArchiveChain()
-    anchor = CrossChainAnchor(audit, archive)
+def print_chain_summary(name, data):
+    print(f"--- {name} ---")
+    length = data.get("length", 0)
+    last_index = data.get("last_index", 0)
+    last_hash = data.get("last_hash", "N/A")
+    print(f"Blocks: {length}")
+    print(f"Last Index: #{last_index}")
+    print(f"Last Hash: {last_hash[:64]}")
+    print()
 
-    # simulate a stored alert
-    alert = {"device_id": "demo", "timestamp": time.time(), "event_type": "test", "event_data": {}, "nonce": "m1"}
-    block = edge.append_alert(alert)
-    res = anchor.anchor(edge, block)
-    print_chain_summary(edge)
-    print_chain_summary(audit)
-    print_chain_summary(archive)
-    print("Anchor block summary:")
-    print(json.dumps(res["anchor_block"], indent=2))
-    print("Proof block summary:")
-    print(json.dumps(res["proof_block"], indent=2))
+print("SecureChain LIVE MONITOR (synced with dashboard)")
+print("Dashboard alerts yahan bhi dikhege!")
+print("Press Ctrl+C to stop\n")
 
-if __name__ == "__main__":
-    demo_monitor()
+# First time load
+try:
+    edge = requests.get(f"{BASE_URL}/chains", headers=headers).json()["edge"]
+    audit = requests.get(f"{BASE_URL}/chains", headers=headers).json()["audit"]
+    archive = requests.get(f"{BASE_URL}/chains", headers=headers).json()["archive"]
+except:
+    print("Initial load failed — dashboard shayad band hai?")
+    sys.exit()
+
+last_edge = edge["length"]
+
+try:
+    while True:
+        print("\033c", end="")  # Clear screen
+        print("🔴 LIVE BLOCKCHAIN MONITOR - SecureChain SOC")
+        print(f"Time: {time.strftime('%H:%M:%S')} | Dashboard ke saath synced\n")
+
+        # Fresh data fetch
+        try:
+            chains = requests.get(f"{BASE_URL}/chains", headers=headers).json()
+            edge_data = chains["edge"]
+            audit_data = chains["audit"]
+            archive_data = chains["archive"]
+
+            print_chain_summary("EdgeChain", edge_data)
+            print_chain_summary("AuditChain", audit_data)
+            print_chain_summary("ArchiveChain", archive_data)
+
+            # Agar naya alert aaya to highlight
+            if edge_data["length"] > last_edge:
+                print("NEW ALERT DETECTED & ANCHORED!")
+                last_edge = edge_data["length"]
+        except:
+            print("Connection lost — dashboard band ho gaya?")
+
+        print("Waiting for new alerts...")
+        time.sleep(3)
+except KeyboardInterrupt:
+    print("\n\nMonitor stopped. Bye bhen!")

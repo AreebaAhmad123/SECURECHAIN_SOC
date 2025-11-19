@@ -12,6 +12,11 @@ class TestDeviceRegistry(unittest.TestCase):
         self.assertEqual(reg.get_device("d1")["device_id"], "d1")
         self.assertTrue(reg.revoke_device("d1"))
         self.assertIsNone(reg.get_device("d1"))
+    def test_secret_uniqueness(self):
+        reg = DeviceRegistry()
+        d1 = reg.onboard_device("cam1")
+        d2 = reg.onboard_device("cam2")
+        self.assertNotEqual(d1["secret"], d2["secret"])  # Har device ka secret alag hona chahiye
 
 if __name__ == "__main__":
     unittest.main()

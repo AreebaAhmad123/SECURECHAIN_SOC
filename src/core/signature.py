@@ -1,23 +1,23 @@
-"""Lightweight HMAC-based signing utilities for demo."""
-import sys, os
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.append(BASE_DIR)
+"""HMAC signing utilities - FINAL WORKING VERSION"""
 import hmac
 import hashlib
 import json
 from typing import Dict
 
-def sign_alert_hmac(secret_hex: str, alert: Dict) -> str:
-    """
-    Sign alert using HMAC-SHA256 (hex secret).
-    NOTE: This is symmetric signing for demo only.
-    """
-    secret = bytes.fromhex(secret_hex)
-    data = json.dumps(alert, sort_keys=True).encode()
-    sig = hmac.new(secret, data, digestmod=hashlib.sha256).hexdigest()
-    return sig
+def _normalize_alert(alert: Dict) -> bytes:
+    """Signature ke time signature field exclude karo - canonical JSON"""
+    payload = {k: v for k, v in alert.items() if k != "signature"}
+    return json.dumps(payload, sort_keys=True, separators=(',', ':')).encode('utf-8')
 
-def verify_alert_hmac(secret_hex: str, alert: Dict, signature_hex: str) -> bool:
-    expected = sign_alert_hmac(secret_hex, alert)
-    # Use hmac.compare_digest to avoid timing attacks
-    return hmac.compare_digest(expected, signature_hex)
+def sign_alert_hmac(secret_hex: str, alert: Dict) -> str:
+    secret_bytes = bytes.fromhex(secret_hex)
+    data = _normalize_alert(alert)
+    return hmac.new(secret_bytes, data, hashlib.sha256).hexdigest()
+
+def verify_alert_hmac(secret_hex: str, alert: Dict, provided_sig_hex: str) -> bool:
+    try:
+        secret_bytes = bytes.fromhex(secret_hex)
+        expected = sign_alert_hmac(secret_hex, alert)  # signature exclude ho jayega
+        return hmac.compare_digest(expected, provided_sig_hex)
+    except:
+        return False

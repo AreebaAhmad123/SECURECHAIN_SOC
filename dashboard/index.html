@@ -1,333 +1,219 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Advanced SOC Dashboard — Matte Black</title>
-
-<!-- Chart.js CDN -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-<style>
-:root{
-  --bg:#000;
-  --panel:#0f0f0f;
-  --muted:#9a9a9a;
-  --accent:#e6e6e6;
-  --glass: rgba(255,255,255,0.03);
-  --card-border: #222;
-  --accent-2: #1f1f1f;
-}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--accent);font-family:Inter,Segoe UI,system-ui,Arial;}
-header{
-  height:84px;display:flex;align-items:center;justify-content:space-between;padding:12px 24px;border-bottom:1px solid #0b0b0b;background:linear-gradient(180deg,#050505,#0a0a0a);
-}
-.brand {display:flex;align-items:center;gap:12px}
-.brand img{height:48px;width:48px;border-radius:8px;object-fit:cover;border:1px solid #111}
-.brand h1{font-size:18px;margin:0;color:#fff;letter-spacing:0.6px}
-.header-meta{color:var(--muted);font-size:13px}
-
-#app{display:grid;grid-template-columns:320px 1fr 460px;gap:18px;padding:18px;height:calc(100vh - 84px);box-sizing:border-box}
-.panel{background:linear-gradient(180deg,var(--panel),#0d0d0d);border-radius:12px;padding:14px;border:1px solid var(--card-border);box-shadow:0 6px 30px rgba(0,0,0,0.6);overflow:auto}
-.panel h2{margin:0 0 12px 0;font-size:15px;color:#fff}
-
-/* left */
-#devices .device{padding:10px;border-radius:8px;background:linear-gradient(180deg,#090909,#0c0c0c);margin-bottom:10px;border:1px solid #1a1a1a;display:flex;justify-content:space-between;align-items:center}
-.btn{display:inline-block;background:#111;padding:8px 12px;border-radius:8px;border:1px solid #2a2a2a;color:#fff;cursor:pointer}
-.btn.secondary{background:transparent;border:1px solid #333;color:var(--muted)}
-.kv{font-size:13px;color:var(--muted)}
-.small{font-size:13px;color:var(--muted)}
-
-/* center feed */
-#alertsFeed .alert{padding:12px;border-radius:10px;background:linear-gradient(180deg,#0b0b0b,#0d0d0d);margin-bottom:12px;border-left:6px solid #222;display:flex;justify-content:space-between;gap:12px}
-.alert-left{flex:1}
-.alert-right{min-width:170px;text-align:right}
-.alert .type{font-weight:700;color:#fff;font-size:14px}
-.alert .meta{color:var(--muted);font-size:12px;margin-top:6px}
-.alert.suspicious{border-left-color:#d9534f;box-shadow:0 3px 8px rgba(217,83,79,0.06)}
-
-/* right chain boxes */
-.chainSummary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-.chainBox{padding:12px;border-radius:10px;background:var(--glass);border:1px solid #1d1d1d}
-
-/* charts */
-.chartCard{padding:12px;border-radius:10px;background:linear-gradient(180deg,#0b0b0b,#0d0d0d);border:1px solid #191919;margin-bottom:12px}
-#timeline {height:160px;border-radius:8px;padding:10px;background:#080808;border:1px solid #1b1b1b;overflow:auto}
-
-/* anchor table */
-.table {width:100%;border-collapse:collapse;font-size:13px}
-.table th,.table td{padding:8px;border-bottom:1px dashed #151515;color:var(--muted);text-align:left}
-
-/* responsive */
-@media (max-width:1100px){#app{grid-template-columns:1fr;grid-auto-rows:min-content;padding:12px}}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SecureChain SOC • Clean & Final</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root { --bg:#0a0e17; --panel:#111722; --border:#1e2a3c; --text:#e2e8f0; --muted:#8b949e; --blue:#58a6ff; --green:#3fb950; --red:#f85149; --orange:#f0883e; --purple:#a78bfa; }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); height:100vh; overflow:hidden; }
+    header { background:rgba(10,14,23,0.95); padding:16px 32px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; position:fixed; top:0; left:0; right:0; z-index:100; }
+    .logo { font-weight:800; font-size:28px; background:linear-gradient(90deg,#58a6ff,#a78bfa); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .btn { padding:10px 20px; border:none; border-radius:8px; cursor:pointer; font-weight:600; margin-left:10px; transition:0.3s; }
+    .btn-blue { background:#58a6ff; color:black; }
+    .btn-red { background:#f85149; color:white; }
+    .btn-green { background:#3fb950; color:white; }
+    .btn:hover { transform:scale(1.05); }
+    .container { display:grid; grid-template-columns:340px 1fr 420px; gap:20px; padding:90px 20px 20px; max-width:1920px; margin:0 auto; }
+    @media (max-width:1200px) { .container { grid-template-columns:1fr; } }
+    .panel { background:var(--panel); border-radius:16px; border:1px solid var(--border); padding:20px; overflow:auto; max-height:85vh; }
+    h2 { font-size:18px; color:#58a6ff; margin-bottom:16px; border-bottom:1px dashed var(--border); padding-bottom:8px; }
+    .alert { background:rgba(88,166,255,0.08); padding:14px; border-radius:12px; margin-bottom:12px; border-left:5px solid #58a6ff; cursor:pointer; transition:0.2s; }
+    .alert:hover { background:rgba(88,166,255,0.2); }
+    .alert.selected { border-left:8px solid var(--purple); background:rgba(167,139,250,0.2); }
+    .alert.red { border-left-color:#f85149; }
+    .alert.orange { border-left-color:#f0883e; }
+    .chain { background:rgba(255,255,255,0.03); padding:14px; border-radius:12px; margin-bottom:12px; border:1px solid var(--border); font-family:monospace; }
+    table { width:100%; border-collapse:collapse; font-family:monospace; font-size:13px; }
+    th, td { padding:10px; border-bottom:1px dashed var(--border); text-align:left; }
+    th { color:#58a6ff; }
+    .terminal { background:#000; color:#00ff41; padding:16px; border-radius:12px; height:220px; overflow-y:auto; font-family:monospace; font-size:13px; margin-top:20px; }
+    .device { background:rgba(88,166,255,0.08); padding:12px; border-radius:10px; margin-bottom:10px; border-left:4px solid #58a6ff; }
+    .slider { width:100%; height:8px; border-radius:5px; background:#333; outline:none; -webkit-appearance:none; }
+    .slider::-webkit-slider-thumb { -webkit-appearance:none; width:24px; height:24px; border-radius:50%; background:var(--blue); cursor:pointer; }
+  </style>
 </head>
 <body>
 
 <header>
-  <div class="brand">
-    <!-- logo from uploaded image path -->
-    <img src="/mnt/data/39b45211-1b07-4599-968c-6221de8b1596.png" alt="logo">
-    <div>
-      <h1>Advanced SOC — Tamper-Proof Alert Platform</h1>
-      <div class="small">Realtime · Multi-Chain Integrity · Forensic Trails</div>
-    </div>
-  </div>
-
-  <div class="header-meta">
-    <button class="btn" id="btnRefresh">Refresh</button>
-    <button class="btn secondary" id="btnLogin">Admin Login</button>
+  <div class="logo">SECURECHAIN SOC</div>
+  <div>
+    ● LIVE | Alerts: <span id="count">0</span>
+    <button class="btn btn-blue" onclick="gen()">NEW ALERT</button>
+    <button class="btn btn-red" onclick="gen('intruder')">INTRUSION</button>
+    <button class="btn btn-green" onclick="gen('smoke')">SMOKE</button>
   </div>
 </header>
 
-<div id="app">
+<div class="container">
 
   <!-- LEFT -->
-  <div class="panel" id="leftPanel">
-    <h2>Devices & Health</h2>
-    <div id="devices" class="small">Loading devices...</div>
+  <div class="panel">
+    <h2>Devices</h2>
+    <div id="devices">Loading...</div>
 
-    <h2 style="margin-top:14px">Quick Analytics</h2>
-    <div class="chartCard">
-      <canvas id="eventsChart" height="120"></canvas>
-    </div>
+    <h2>Event Distribution</h2>
+    <canvas id="pie"></canvas>
 
-    <h2 style="margin-top:12px">Incident Response</h2>
-    <div class="chainBox">
-      <div class="small">Selected Alert:</div>
-      <div id="selectedAlert" class="small muted">None</div>
-      <div style="margin-top:10px;display:flex;gap:8px">
-        <button class="btn" id="btnAck">Acknowledge</button>
-        <button class="btn secondary" id="btnEscalate">Escalate</button>
-        <button class="btn secondary" id="btnExport">Export Snapshot</button>
-      </div>
-    </div>
+    <h2>Auto-Generate Speed</h2>
+    <input type="range" min="0" max="10" value="0" class="slider" id="speedSlider">
+    <div style="text-align:center; margin-top:8px; color:var(--muted); font-size:14px;">Off → <span id="speedLabel">Off</span></div>
 
-    <h2 style="margin-top:12px">System Health</h2>
-    <div class="chainBox">
-      <div id="healthStatus">OK</div>
-      <div class="small muted" style="margin-top:8px">Last check: <span id="lastHealth">-</span></div>
+    <h2>Selected Alert</h2>
+    <div id="selectedInfo" style="padding:12px; background:rgba(255,255,255,0.03); border-radius:8px; min-height:60px; color:var(--muted);">Click any alert</div>
+    <div style="margin-top:12px;">
+      <button class="btn btn-blue" id="ackBtn" disabled>Acknowledge</button>
+      <button class="btn btn-red" id="escBtn" disabled>Escalate</button>
     </div>
   </div>
 
   <!-- CENTER -->
-  <div class="panel" id="centerPanel">
+  <div class="panel">
     <h2>Live Alert Stream</h2>
-    <div id="alertsFeed" class="small"></div>
-
-    <h2 style="margin-top:12px">Alert Timeline</h2>
-    <div id="timeline" class="small muted"></div>
+    <div id="alerts"></div>
+    <div class="terminal" id="log">> SecureChain SOC ready...</div>
   </div>
 
   <!-- RIGHT -->
-  <div class="panel" id="rightPanel">
-    <h2>Chains Overview</h2>
+  <div class="panel">
+    <h2>Blockchain Status</h2>
+    <div class="chain" id="edge">EdgeChain: ...</div>
+    <div class="chain" id="audit">AuditChain: ...</div>
+    <div class="chain" id="archive">ArchiveChain: ...</div>
 
-    <div class="chainSummary">
-      <div class="chainBox" id="edgeChainBox">EdgeChain: loading...</div>
-      <div class="chainBox" id="auditChainBox">AuditChain: loading...</div>
-    </div>
-
-    <div class="chainBox" id="archiveChainBox">ArchiveChain: loading...</div>
-
-    <h2 style="margin-top:12px">Anchors (recent)</h2>
-    <div class="chainBox" id="anchorViewer">
-      <table class="table" id="anchorTable"><thead><tr><th>Time</th><th>Type</th><th>edge#</th><th>anchor#</th></tr></thead><tbody></tbody></table>
-    </div>
-
-    <h2 style="margin-top:12px">On-Chain Activity (simulated)</h2>
-    <div class="chainBox">
-      <div id="onchainSummary" class="small muted">Loading...</div>
-    </div>
+    <h2>Recent Anchors</h2>
+    <table>
+      <thead><tr><th>Time</th><th>Type</th><th>Edge#</th><th>Anchor#</th></tr></thead>
+      <tbody id="anchors"></tbody>
+    </table>
   </div>
 
 </div>
 
 <script>
-/* --- SSE real-time --- */
-let es;
-function startSSE(){
-  if(es) es.close();
-  es = new EventSource('/stream');
-  es.onmessage = e => {
-    try {
-      const msg = JSON.parse(e.data);
-      if(msg.type === 'new_alert'){ handleNewAlert(msg.alert); }
-    } catch(err){ console.error('SSE parse', err, e.data) }
-  };
-  es.onerror = err => { console.warn('SSE error', err); }
-}
-
-/* --- app state --- */
+let token = null;
 let alerts = [];
-let anchors = [];
+let selectedAlert = null;
+let autoInterval = null;
+const MAX_ALERTS = 50;        // Screen pe max 50 alerts dikhega
+const MAX_LOG_LINES = 100;    // Terminal mein max 100 lines
 
-/* --- handle incoming alert --- */
-function handleNewAlert(a){
-  a.suspicion_score = computeSuspicion(a);
+fetch('/auth', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({password:'devpass'})})
+  .then(r => r.ok ? r.json() : null)
+  .then(d => { token = d?.token; init(); })
+  .catch(() => init());
+
+async function init() {
+  const headers = token ? {'Authorization': `Bearer ${token}`} : {};
+  
+  const aRes = await fetch('/alerts', {headers});
+  if(aRes.ok) {
+    const data = await aRes.json();
+    data.alerts.reverse().slice(0, MAX_ALERTS).forEach(addAlert);  // Sirf latest 50
+  }
+
+  const cRes = await fetch('/chains', {headers});
+  if(cRes.ok) {
+    const c = await cRes.json();
+    document.getElementById('edge').innerHTML = `<strong>EdgeChain</strong><br>Blocks: ${c.edge.length} • Last: #${c.edge.last_index}<br>Hash: ${(c.edge.last_hash||'').slice(0,20)}...`;
+    document.getElementById('audit').innerHTML = `<strong>AuditChain</strong><br>Blocks: ${c.audit.length}`;
+    document.getElementById('archive').innerHTML = `<strong>ArchiveChain</strong><br>Blocks: ${c.archive.length}`;
+  }
+
+  const devs = [...new Set(alerts.map(x=>x.device_id))];
+  document.getElementById('devices').innerHTML = devs.map(d=>`<div class="device"><strong>${d}</strong><br><small>Active • Signed</small></div>`).join('');
+
+  const es = new EventSource('/stream');
+  es.onmessage = e => { const d = JSON.parse(e.data); if(d.type==='new_alert') addAlert(d.alert); };
+
+  document.getElementById('speedSlider').oninput = function() {
+    clearInterval(autoInterval);
+    const val = this.value;
+    document.getElementById('speedLabel').textContent = val == 0 ? 'Off' : val < 4 ? 'Slow' : val < 8 ? 'Normal' : 'Fast';
+    if(val > 0) autoInterval = setInterval(() => gen(), 2500 / val);
+  };
+}
+
+async function gen(type = null) {
+  let payload = {};
+  if(type === 'intruder') payload.event_type = 'intruder';
+  else if(type === 'smoke') payload.event_type = 'smoke';
+  else {
+    const normal = ['motion_detected', 'door_open', 'tamper_detected'];
+    payload.event_type = normal[Math.floor(Math.random()*normal.length)];
+  }
+  await fetch('/generate-test-alert', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+}
+
+function addAlert(a) {
   alerts.unshift(a);
-  if(alerts.length>200) alerts.pop();
-  renderAlerts();
-  addAnchorRow(a);
-  updateCharts();
-}
+  if(alerts.length > MAX_ALERTS) {
+    alerts.pop();
+    document.getElementById('alerts').lastElementChild?.remove();
+  }
+  document.getElementById('count').textContent = alerts.length;
 
-/* --- Heuristic suspicious score (demo) --- */
-function computeSuspicion(a){
-  // Simple heuristics: smoke + high level => suspicious; repeated events => higher score
-  let s = 0;
-  if(a.event_type && a.event_type.toLowerCase().includes('smoke')) s += 60;
-  if(a.event_type && a.event_type.toLowerCase().includes('intrusion')) s += 40;
-  // if same device produced many alerts recently
-  const count = alerts.filter(x=>x.device_id===a.device_id).length;
-  s += Math.min(30, count*5);
-  return Math.min(100, s);
-}
-
-/* --- render feed --- */
-function renderAlerts(){
-  const feed = document.getElementById('alertsFeed');
-  feed.innerHTML = '';
-  alerts.slice(0,50).forEach(a=>{
-    const node = document.createElement('div');
-    node.className = 'alert';
-    if(a.suspicion_score>70) node.classList.add('suspicious');
-    node.innerHTML = `
-      <div class="alert-left">
-        <div class="type">${a.event_type.toUpperCase()}</div>
-        <div class="meta">${a.device_id} • ${new Date(a.timestamp*1000).toLocaleString()}</div>
-      </div>
-      <div class="alert-right">
-        <div class="small muted">Score: ${a.suspicion_score}</div>
-        <div class="small muted">${a.hash.slice(0,12)}...</div>
-      </div>
-    `;
-    node.onclick = ()=>{ selectAlert(a); };
-    feed.appendChild(node);
-  });
-}
-
-/* --- anchor viewer --- */
-function addAnchorRow(a){
-  anchors.unshift(a);
-  if(anchors.length>50) anchors.pop();
-  const tbody = document.querySelector('#anchorTable tbody');
-  tbody.innerHTML = '';
-  anchors.slice(0,30).forEach(x=>{
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${new Date(x.timestamp*1000).toLocaleTimeString()}</td><td>${x.event_type}</td><td>${x.edge_index}</td><td>${x.anchor_index}</td>`;
-    tbody.appendChild(tr);
-  });
-}
-
-/* --- charts (Chart.js) --- */
-let eventsChart;
-function setupCharts(){
-  const ctx = document.getElementById('eventsChart').getContext('2d');
-  eventsChart = new Chart(ctx, {
-    type: 'doughnut',
-    data: {labels: ['motion','smoke','intrusion','other'], datasets:[{data:[1,1,1,1],backgroundColor:['#3a3','#f39','#d33','#888']}]},
-    options: {plugins:{legend:{labels:{color:'#cfcfcf'}}}}
-  });
-}
-function updateCharts(){
-  const counts = {};
-  alerts.forEach(a=> counts[a.event_type] = (counts[a.event_type]||0)+1 );
-  const types = ['motion','smoke','intrusion','other'];
-  const data = types.map(t=>counts[t]||0);
-  eventsChart.data.datasets[0].data = data;
-  eventsChart.update();
-}
-
-/* --- timeline --- */
-function addToTimeline(a){
-  const t = document.getElementById('timeline');
   const div = document.createElement('div');
-  div.style.padding='6px';div.style.borderBottom='1px solid #111';
-  div.innerHTML = `<b>${a.event_type}</b> • ${new Date(a.timestamp*1000).toLocaleString()} <div class="small muted">edge:${a.edge_index} anchor:${a.anchor_index}</div>`;
-  t.prepend(div);
+  div.className = `alert ${a.event_type.includes('intruder')?'red':a.event_type.includes('smoke')?'orange':''}`;
+  div.innerHTML = `<strong>${a.event_type.toUpperCase()}</strong> • ${a.device_id}<br><small>${new Date(a.timestamp*1000).toLocaleString()} • Edge #${a.edge_index} → Anchor #${a.anchor_index || 'pending'}</small>`;
+  div.onclick = () => selectAlert(a, div);
+  document.getElementById('alerts').prepend(div);
+
+  // Anchors table - max 15
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${new Date(a.timestamp*1000).toLocaleTimeString()}</td><td>${a.event_type}</td><td>#${a.edge_index}</td><td>#${a.anchor_index||'-'}</td>`;
+  document.querySelector('#anchors').prepend(tr);
+  if(document.querySelectorAll('#anchors tr').length > 15) document.querySelector('#anchors tr:last-child').remove();
+
+  // Terminal log - auto clear after 100 lines
+  document.getElementById('log').innerHTML += `<br>> ALERT #${a.edge_index} • ${a.event_type.toUpperCase()} • ANCHORED`;
+  const lines = document.getElementById('log').innerHTML.split('<br>');
+  if(lines.length > MAX_LOG_LINES) {
+    document.getElementById('log').innerHTML = lines.slice(-MAX_LOG_LINES).join('<br>');
+  }
+  document.getElementById('log').scrollTop = document.getElementById('log').scrollHeight;
+
+  // Pie chart
+  const counts = {motion:0, smoke:0, intruder:0, other:0};
+  alerts.forEach(x => {
+    if(x.event_type.includes('motion')) counts.motion++;
+    else if(x.event_type.includes('smoke')) counts.smoke++;
+    else if(x.event_type.includes('intruder')) counts.intruder++;
+    else counts.other++;
+  });
+  pie.data.datasets[0].data = [counts.motion, counts.smoke, counts.intruder, counts.other];
+  pie.update();
 }
 
-/* --- selection / incident actions --- */
-function selectAlert(a){
-  document.getElementById('selectedAlert').innerText = `${a.event_type} • ${a.device_id} • score:${a.suspicion_score}`;
-  // store selection in window
-  window._selectedAlert = a;
-}
-document.getElementById('btnAck').addEventListener('click', ()=>{
-  const s = window._selectedAlert; if(!s) return alert('Select an alert first');
-  alert('Acknowledged: ' + s.hash);
-});
-document.getElementById('btnEscalate').addEventListener('click', ()=>{
-  const s = window._selectedAlert; if(!s) return alert('Select an alert first');
-  alert('Escalated: ' + s.hash);
-});
-document.getElementById('btnExport').addEventListener('click', async ()=>{
-  const res = await fetch('/chain-data/edge');
-  const j = await res.json();
-  const blob = new Blob([JSON.stringify(j,null,2)],{type:'application/json'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a'); a.href=url; a.download='edgechain_snapshot.json'; a.click(); URL.revokeObjectURL(url);
-});
-
-/* --- fetch chains & devices --- */
-async function refresh(){
-  try{
-    const r = await fetch('/chains'); const c = await r.json();
-    document.getElementById('edgeChainBox').innerText = `${c.edge.name}\nlen:${c.edge.length} last:${c.edge.last_index}`;
-    document.getElementById('auditChainBox').innerText = `${c.audit.name}\nlen:${c.audit.length} last:${c.audit.last_index}`;
-    document.getElementById('archiveChainBox').innerText = `${c.archive.name}\nlen:${c.archive.length} last:${c.archive.last_index}`;
-    document.getElementById('onchainSummary').innerText = `Edge:${c.edge.length} / Audit:${c.audit.length} / Archive:${c.archive.length}`;
-    document.getElementById('lastHealth').innerText = new Date().toLocaleTimeString();
-  }catch(e){console.error(e)}
-  try{
-    const r2 = await fetch('/alerts'); const a = await r2.json();
-    // show devices
-    const ids = [...new Set(a.alerts.map(x=>x.device_id))];
-    const devBox = document.getElementById('devices'); devBox.innerHTML = '';
-    if(ids.length===0) devBox.innerHTML = '<div class="small muted">No device events yet</div>';
-    ids.forEach(id=>{
-      const node = document.createElement('div'); node.className='device';
-      node.innerHTML = `<div><b>${id}</b><div class="small muted">online</div></div><div><button class="btn secondary" onclick="registerDevice('${id}')">Re-onboard</button></div>`;
-      devBox.appendChild(node);
-    });
-  }catch(e){console.error(e)}
+function selectAlert(alert, el) {
+  document.querySelectorAll('.alert').forEach(a => a.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedAlert = alert;
+  document.getElementById('selectedInfo').innerHTML = `<strong>#${alert.edge_index}</strong> ${alert.event_type}<br>${alert.device_id}<br>Hash: ${alert.hash?.slice(0,20)}...`;
+  document.getElementById('ackBtn').disabled = false;
+  document.getElementById('escBtn').disabled = false;
 }
 
-/* --- small helpers --- */
-function generateTest(){ fetch('/generate-test-alert',{method:'GET'}); }
-async function registerDevice(id){ await fetch('/register-device',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({device_id:id})}); refresh(); }
+document.getElementById('ackBtn').onclick = () => {
+  if(!selectedAlert) return;
+  alert(`ACKNOWLEDGED Alert #${selectedAlert.edge_index}`);
+  document.getElementById('log').innerHTML += `<br>> *** ACKNOWLEDGED #${selectedAlert.edge_index} ***`;
+};
 
-/* --- login modal --- */
-document.getElementById('btnLogin').addEventListener('click', ()=>{ document.getElementById('loginModal').style.display='flex'; });
-document.getElementById('btnRefresh').addEventListener('click', ()=>{ refresh(); });
+document.getElementById('escBtn').onclick = () => {
+  if(!selectedAlert) return;
+  alert(`*** ESCALATED *** Alert #${selectedAlert.edge_index}`);
+  document.getElementById('log').innerHTML += `<br>> *** ESCALATED #${selectedAlert.edge_index} ***`;
+};
 
-/* --- init --- */
-setupCharts(); startSSE(); refresh();
+// Pie chart
+const pie = new Chart(document.getElementById('pie'), {
+  type: 'doughnut',
+  data: { labels: ['Motion','Smoke','Intruder','Other'], datasets: [{ data: [0,0,0,0], backgroundColor: ['#58a6ff','#f0883e','#f85149','#8b949e'] }] },
+  options: { plugins: { legend: { labels: { color: '#e2e8f0' } } } }
+});
 </script>
-
-<!-- admin modal (small hidden block reused from previous UI) -->
-<div id="loginModal" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,0.6);align-items:center;justify-content:center">
-  <div style="width:360px;padding:16px;background:#070707;border-radius:10px;border:1px solid #222;margin:auto">
-    <h3 style="margin:0 0 6px 0">Admin Login</h3>
-    <input id="adminPass" type="password" placeholder="Admin password (demo)" style="width:100%;padding:10px;margin:6px 0;border-radius:8px;border:1px solid #222;background:#0b0b0b;color:#fff"/>
-    <div style="display:flex;gap:8px;margin-top:8px">
-      <button class="btn" onclick="doLogin()">Sign in</button>
-      <button class="btn secondary" onclick="document.getElementById('loginModal').style.display='none'">Cancel</button>
-    </div>
-    <div id="loginMsg" class="small muted" style="margin-top:8px"></div>
-  </div>
-</div>
-
-<script>
-async function doLogin(){
-  const pass = document.getElementById('adminPass').value;
-  const res = await fetch('/auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:pass})});
-  if(res.status===200){ document.getElementById('loginMsg').innerText='Authenticated (demo)'; setTimeout(()=>document.getElementById('loginModal').style.display='none',800) }
-  else { document.getElementById('loginMsg').innerText='Auth failed'; }
-}
-</script>
-
 </body>
 </html>

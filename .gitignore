@@ -9,6 +9,7 @@ __pycache__/
 # Virtual environments
 venv/
 env/
+.env/
 .venv/
 
 # Byte-compiled / optimized / DLL files
@@ -45,7 +46,6 @@ Thumbs.db
 # ----------------------------------------
 # IDE / Editors
 # ----------------------------------------
-.vscode/
 .idea/
 *.iml
 
@@ -77,3 +77,5 @@ htmlcov/
 
 # Jupyter Notebooks
 .ipynb_checkpoints/
+config.bat
+node_modules
